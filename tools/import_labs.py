@@ -378,6 +378,11 @@ def extract(repo: Path, week: int, only_lab: str | None = None) -> dict:
             for a, b in excerpts(t["path"], src, ex["id"], hidden, where):
                 start_code.append({"path": t["path"], "url": t["url"], "lines": [a, b], "code": "\n".join(lines[a - 1:b]),
                                    "lang": LANGS.get(Path(t["path"]).suffix, "text")})
+        if not start_code and not start_files(dirs, k, [t["path"] for t in touches]):
+            # A data file the learner writes from nothing (no stub of it anywhere in the week): it starts empty, and a
+            # line-comment marker cannot live in a JSON-lines file the loader reads.
+            start_code = [{"path": t["path"], "url": t["url"], "lines": [1, 1], "code": f"TODO({ex['id']}): this file starts empty",
+                           "lang": "text"} for t in touches]
         if not start_code:
             raise LabsError(f"{where}: no TODO({ex['id']}) marker in the stub of any touched file ({', '.join(ex['touches'])})")
         data = []
