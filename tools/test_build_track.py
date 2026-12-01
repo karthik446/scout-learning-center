@@ -197,7 +197,7 @@ def test_labs_pages() -> None:
     gloss = build.load_glossary(content)
     doc = track["week-1.md"].labs
     check(doc is not None and [lab["id"] for lab in doc["labs"]] == ["w1l1", "w1l2", "w1l3", "w1l4"], "week 1 labs not loaded")
-    check(all(p.labs is None for n, p in track.items() if n not in ("week-1.md", "week-2.md", "week-3.md", "week-4.md", "week-5.md", "week-6.md", "week-7.md", "week-8.md")), "labs attached to a page other than weeks 1 to 8")
+    check(all(p.labs is None for n, p in track.items() if n not in ("week-1.md", "week-2.md", "week-3.md", "week-4.md", "week-5.md", "week-6.md", "week-7.md", "week-8.md", "week-9.md")), "labs attached to a page other than weeks 1 to 9")
     doc2 = track["week-2.md"].labs
     check(doc2 is not None and [lab["id"] for lab in doc2["labs"]] == ["w2l1", "w2l2", "w2l3", "w2l4"], "week 2 labs not loaded")
     all_pages = build.labs_pages(content, track)
@@ -237,6 +237,11 @@ def test_labs_pages() -> None:
     base8 = "/learn/ai-engineering/week-8/labs/"
     pages8 = [p for p in all_pages if "/week-8/" in p.url]
     check([p.url for p in pages8] == [base8] + [f"{base8}w8l{n}/" for n in range(1, 4)], f"week 8 labs urls {[p.url for p in pages8]}")
+    doc9 = track["week-9.md"].labs
+    check(doc9 is not None and [lab["id"] for lab in doc9["labs"]] == ["w9l1", "w9l2", "w9l3"], "week 9 labs not loaded")
+    base9 = "/learn/ai-engineering/week-9/labs/"
+    pages9 = [p for p in all_pages if "/week-9/" in p.url]
+    check([p.url for p in pages9] == [base9] + [f"{base9}w9l{n}/" for n in range(1, 4)], f"week 9 labs urls {[p.url for p in pages9]}")
     rendered = {}
     for p in pages:
         url, html_text = build.render_labs_page(track, p, site, gloss)
@@ -278,7 +283,9 @@ def test_labs_pages() -> None:
     check(week7.count("Labs for this week</h2>") == 1 and f'href="{base7}w7l4/"' in week7, "week 7 has no labs table with its links")
     week8 = build.render_build_track_page(content, track, track["week-8.md"], site, gloss)[1].split("<main", 1)[1]
     check(week8.count("Labs for this week</h2>") == 1 and f'href="{base8}w8l3/"' in week8, "week 8 has no labs table with its links")
-    check(f'<p><strong>Labs: optional, $0.</strong> <a href="{base}">Week 1</a>, <a href="{base2}">Week 2</a>, <a href="{base3}">Week 3</a>, <a href="{base4}">Week 4</a>, <a href="{base5}">Week 5</a>, <a href="{base6}">Week 6</a>, <a href="{base7}">Week 7</a>, <a href="{base8}">Week 8</a></p>' in overview, "overview lacks the labs line")
+    week9 = build.render_build_track_page(content, track, track["week-9.md"], site, gloss)[1].split("<main", 1)[1]
+    check(week9.count("Labs for this week</h2>") == 1 and f'href="{base9}w9l3/"' in week9, "week 9 has no labs table with its links")
+    check(f'<p><strong>Labs: optional, $0.</strong> <a href="{base}">Week 1</a>, <a href="{base2}">Week 2</a>, <a href="{base3}">Week 3</a>, <a href="{base4}">Week 4</a>, <a href="{base5}">Week 5</a>, <a href="{base6}">Week 6</a>, <a href="{base7}">Week 7</a>, <a href="{base8}">Week 8</a>, <a href="{base9}">Week 9</a></p>' in overview, "overview lacks the labs line")
     check(overview.find("Labs: optional") > overview.find('<blockquote class="disclaimer">'), "overview labs line before the disclaimer")
     w1l2 = rendered[f"{base}w1l2/"].split("<main data-pagefind-body", 1)[1]
     check('<h2 id="exercises">' not in w1l2 and "What you observe when green</th>" not in w1l2, "w1l2 still has the thin exercises table")

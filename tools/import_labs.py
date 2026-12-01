@@ -381,9 +381,12 @@ def extract(repo: Path, week: int, only_lab: str | None = None) -> dict:
                 start_code.append({"path": t["path"], "url": t["url"], "lines": [a, b], "code": "\n".join(lines[a - 1:b]),
                                    "lang": LANGS.get(Path(t["path"]).suffix, "text")})
         if not start_code and not start_files(dirs, k, [t["path"] for t in touches]):
-            # A data file the learner writes from nothing (no stub of it anywhere in the week): it starts empty, and a
-            # line-comment marker cannot live in a JSON-lines file the loader reads.
-            start_code = [{"path": t["path"], "url": t["url"], "lines": [1, 1], "code": f"TODO({ex['id']}): this file starts empty",
+            # A file the learner writes from nothing (no stub of it anywhere in the week): it starts empty, and a
+            # line-comment marker cannot live in a JSON-lines file the loader reads. A file already in the repo at the
+            # week's start (a README) is added to, not started.
+            start_code = [{"path": t["path"], "url": t["url"], "lines": [1, 1],
+                           "code": (f"TODO({ex['id']}): add to this file as it stands in your copy" if in_tree(repo, start_tag, t["path"])
+                                    else f"TODO({ex['id']}): this file starts empty"),
                            "lang": "text"} for t in touches]
         if not start_code and not any((d / "stub" / t["path"]).is_file() for t in touches):
             # An exercise with no stub of its own: the learner keeps working in the file the earlier exercise left them.
