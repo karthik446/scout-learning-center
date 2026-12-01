@@ -112,6 +112,12 @@ def in_tree(repo: Path, ref: str, path: str) -> bool:
     return subprocess.run(["git", "-C", str(repo), "cat-file", "-e", f"{ref}:{path}"], capture_output=True).returncode == 0
 
 
+def has_content_at(repo: Path, ref: str, path: str) -> bool:
+    """The file exists at `ref` and is not empty (a 0-byte file there is a file to start, not one to add to)."""
+    r = subprocess.run(["git", "-C", str(repo), "cat-file", "-s", f"{ref}:{path}"], capture_output=True, text=True)
+    return r.returncode == 0 and int(r.stdout) > 0
+
+
 def require(table: dict, keys: tuple[str, ...], where: str) -> None:
     missing = [k for k in keys if table.get(k) in (None, "", [])]
     if missing:
@@ -384,8 +390,10 @@ def extract(repo: Path, week: int, only_lab: str | None = None) -> dict:
             # A file the learner writes from nothing (no stub of it anywhere in the week): it starts empty, and a
             # line-comment marker cannot live in a JSON-lines file the loader reads. A file already in the repo at the
             # week's start (a README) is added to, not started.
-            start_code = [{"path": t["path"], "url": t["url"], "lines": [1, 1],
-                           "code": (f"TODO({ex['id']}): add to this file as it stands in your copy" if in_tree(repo, start_tag, t["path"])
+            start_code = [{"path": t["path"],
+                           "url": f"{REPO}/blob/{start_tag}/{t['path']}" if has_content_at(repo, start_tag, t["path"]) else t["url"],
+                           "lines": [1, 1],
+                           "code": (f"TODO({ex['id']}): add to this file as it stands in your copy" if has_content_at(repo, start_tag, t["path"])
                                     else f"TODO({ex['id']}): this file starts empty"),
                            "lang": "text"} for t in touches]
         if not start_code and not any((d / "stub" / t["path"]).is_file() for t in touches):
