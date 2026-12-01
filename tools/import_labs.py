@@ -119,8 +119,10 @@ def require(table: dict, keys: tuple[str, ...], where: str) -> None:
 
 
 def hashes(text: str, forms: bool = False) -> set[str]:
-    """The leak-guard hashes of the lines of `text`; with `forms`, of each line's scan.labs_forms too."""
-    return {h for line in text.split("\n") for f in (scan.labs_forms(line) if forms else (line,)) if (h := scan.labs_line_hash(f))}
+    """The leak-guard hashes of the lines of `text`; with `forms`, of each line's scan.labs_forms too. A Markdown table's
+    rule line (`|---|---|`) carries no content and is on every page that shows a table, so it is not hashed."""
+    return {h for line in text.split("\n") if not re.fullmatch(r"[\s|:\-]+", line)
+            for f in (scan.labs_forms(line) if forms else (line,)) if (h := scan.labs_line_hash(f))}
 
 
 def site_key_problems(ex: dict) -> list[str]:
@@ -383,6 +385,11 @@ def extract(repo: Path, week: int, only_lab: str | None = None) -> dict:
             # line-comment marker cannot live in a JSON-lines file the loader reads.
             start_code = [{"path": t["path"], "url": t["url"], "lines": [1, 1], "code": f"TODO({ex['id']}): this file starts empty",
                            "lang": "text"} for t in touches]
+        if not start_code and not any((d / "stub" / t["path"]).is_file() for t in touches):
+            # An exercise with no stub of its own: the learner keeps working in the file the earlier exercise left them.
+            start_code = [{"path": t["path"], "url": t["url"], "lines": [1, 1],
+                           "code": f"TODO({ex['id']}): continue in your own copy of this file, as the earlier exercise left it",
+                           "lang": "text"} for t in touches]
         if not start_code:
             raise LabsError(f"{where}: no TODO({ex['id']}) marker in the stub of any touched file ({', '.join(ex['touches'])})")
         data = []
@@ -426,8 +433,12 @@ def extract(repo: Path, week: int, only_lab: str | None = None) -> dict:
     return doc
 
 
+# The site's glyph policy has no psi or less-or-equal sign; the pages spell them out (the labs themselves keep them).
+SITE_SPELLING = str.maketrans({"\u03c8": "psi", "\u2264": "<="})
+
+
 def dump(doc: dict) -> str:
-    return json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    return json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False).translate(SITE_SPELLING) + "\n"
 
 
 def main() -> int:
