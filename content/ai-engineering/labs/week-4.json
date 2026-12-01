@@ -321,7 +321,7 @@
           ],
           "data": [],
           "effect": "Observe's tools rows go from closed False and described 0/0 on all three tools to closed True and every argument described, and each tool now refuses the recorded call to the capture's get_sources.",
-          "fail": "FAIL w4l1.1 (try 1): Close every tool's schema and describe every argument\n  get_indicators's schema is open: it does not set additionalProperties to false, so any argument\n  passes. The recorded model sent {\"groups\": [\"price_and_indicators\", \"levels_and_congestion\",\n  \"regime\", \"fundamentals\"]} to its tool; get_indicators would take the same, its handler would\n  ignore it and answer as if asked for nothing\n  hint 1 unlocks after 2 failed runs; hint 2 unlocks after 5 failed runs; the solution unlocks after\n  10 failed runs or when the check is green\n",
+          "fail": "FAIL w4l1.1 (try 1): Close every tool's schema and describe every argument\n  get_indicators's schema is open: an argument it does not list still passes. The recorded model\n  sent {\"groups\": [\"price_and_indicators\", \"levels_and_congestion\", \"regime\", \"fundamentals\"]} to\n  its tool; get_indicators would take the same, its handler would ignore it and answer as if asked\n  for nothing\n  hint 1 unlocks after 2 failed runs; hint 2 unlocks after 5 failed runs; the solution unlocks after\n  10 failed runs or when the check is green\n",
           "folder": "w4l1.1-closed-schemas",
           "folder_url": "https://github.com/karthik446/tradingresearch/tree/labs/labs/w4/exercises/w4l1.1-closed-schemas",
           "goal": "Write the parameters of the three tools as closed JSON schemas: an object whose properties are exactly the arguments its handler reads, each one described, and nothing else allowed, so the model sees the shape of a good call before it makes one.",
@@ -343,7 +343,7 @@
           "test_url": "https://github.com/karthik446/tradingresearch/blob/labs/labs/w4/exercises/w4l1.1-closed-schemas/test_w4l1_1.py",
           "tests": [
             {
-              "code": "def test_every_schema_is_closed_and_every_argument_described():\n    for name in THREE:\n        p = schema(name)\n        assert p.get(\"type\") == \"object\", f\"{name}'s schema has type {p.get('type')!r}: arguments are a JSON object\"\n        assert p.get(\"additionalProperties\") is False, (\n            f\"{name}'s schema is open: it does not set additionalProperties to false, so any argument passes. The \"\n            f\"recorded model sent {json.dumps(RECORDED)} to its tool; {name} would take the same, its handler would \"\n            f\"ignore it and answer as if asked for nothing\")\n        props = p.get(\"properties\")\n        assert isinstance(props, dict), (\n            f\"{name}'s schema has no properties object: list the arguments its handler reads (an empty object when it \"\n            f\"reads none), so the model, and run_tool in the next exercise, can see what is allowed\")\n        for key, sub in props.items():\n            text = sub.get(\"description\") if isinstance(sub, dict) else None\n            assert isinstance(text, str) and text.strip(), (\n                f\"{name}'s argument {key!r} has no description: the model sees only its name and type, and has to \"\n                f\"guess what goes in it and what leaving it out means\")\n        unknown = [k for k in p.get(\"required\", []) if k not in props]\n        assert not unknown, f\"{name}'s schema requires {unknown}, which it does not list\"",
+              "code": "def test_every_schema_is_closed_and_every_argument_described():\n    for name in THREE:\n        p = schema(name)\n        assert p.get(\"type\") == \"object\", f\"{name}'s schema has type {p.get('type')!r}: arguments are a JSON object\"\n        assert p.get(\"additionalProperties\") is False, (\n            f\"{name}'s schema is open: an argument it does not list still passes. The recorded model sent \"\n            f\"{json.dumps(RECORDED)} to its tool; {name} would take the same, its handler would ignore it and answer as \"\n            f\"if asked for nothing\")\n        props = p.get(\"properties\")\n        assert isinstance(props, dict), (\n            f\"{name}'s schema has no properties object: list the arguments its handler reads (an empty object when it \"\n            f\"reads none), so the model, and run_tool in the next exercise, can see what is allowed\")\n        extra = sorted(set(props) - READS[name])\n        assert not extra, (\n            f\"{name}'s schema lists {extra}, which its handler never reads: the model is told it may send them, and \"\n            f\"the handler answers as if they were not there\")\n        for key, sub in props.items():\n            text = sub.get(\"description\") if isinstance(sub, dict) else None\n            assert isinstance(text, str) and text.strip(), (\n                f\"{name}'s argument {key!r} has no description: the model sees only its name and type, and has to \"\n                f\"guess what goes in it and what leaving it out means\")\n        unknown = [k for k in p.get(\"required\", []) if k not in props]\n        assert not unknown, f\"{name}'s schema requires {unknown}, which it does not list\"",
               "name": "test_every_schema_is_closed_and_every_argument_described"
             },
             {
@@ -358,7 +358,7 @@
               "url": null
             }
           ],
-          "what_tested": "TOOLS and its handlers: three unique valid names, each served by a handler; every schema closed (additionalProperties false), each argument described; every call the handler serves passes it (any row name, one twice, four at once), and the recorded {\"groups\": [...]} call, an empty or null list, a null or numeric name, an unknown metric fail it; no enum offers a metric METRICS lacks.",
+          "what_tested": "TOOLS and its handlers: three unique valid names, each served by a handler; every schema closed (additionalProperties false), listing only arguments its handler reads, each described; every call the handler serves passes it, and the recorded {\"groups\": [...]} call, an empty or null list, a null or numeric name, an unknown metric fail it; no enum offers a metric METRICS lacks.",
           "writes": [
             "The parameters of get_indicators, get_levels and get_fundamentals in src/tradingresearch/tools.py: type object, the properties the handler reads, additionalProperties false.",
             "A description on every property, saying what it picks and what leaving it out does.",
@@ -408,7 +408,7 @@
               "url": null
             }
           ],
-          "what_tested": "run_tool on the FAKEA context: the recorded get_sources call answers an error naming the three tools; for every tool, text that is not JSON, a non-object, an unknown argument, a string, an empty list or a list holding a number each answer one error naming the tool, a non-object's in words, not Python's; empty text and {} return every row, each once across the tools; a good filter returns rows.",
+          "what_tested": "run_tool on the FAKEA context: the recorded get_sources call answers an error naming the three tools; for every tool, non-JSON text, a non-object, an unknown argument (another tool's too), a string, an empty list or a list holding a number each answer one error naming the tool; an error for two unknown arguments names both; empty text and {} return every row; a good filter returns rows.",
           "writes": [
             "run_tool in src/tradingresearch/tools.py: look the tool up by name and check the raw arguments against its schema before the handler runs.",
             "Every ToolError becomes {\"error\": \"<message>\"} as JSON text; the message names the tool and what a good call looks like (the tools, the allowed arguments).",
@@ -536,7 +536,7 @@
               "name": "test_the_user_turn_is_the_ticker_the_session_and_where_the_rows_are"
             },
             {
-              "code": "def test_the_request_offers_your_three_tools():\n    for model in (fakea.MODEL, \"openai/gpt-5\"):\n        sent = first_request(capture=False, model=model)\n        assert sent.get(\"tools\") == [openrouter.tool(spec) for spec in tools.TOOLS], (\n            f\"with {model} the request offers {[t['function']['name'] for t in sent.get('tools') or []]}; TOOLS holds \"\n            f\"{[s.name for s in tools.TOOLS]}, each sent with its description and schema, whichever model is called\")",
+              "code": "def test_the_request_offers_your_three_tools():\n    want = sorted((openrouter.tool(spec) for spec in tools.TOOLS), key=json.dumps)\n    for model in (fakea.MODEL, \"openai/gpt-5\", \"google/gemini-2.5-pro\", \"deepseek/deepseek-chat\"):\n        sent = first_request(capture=False, model=model)\n        assert sorted(sent.get(\"tools\") or [], key=json.dumps) == want, (\n            f\"with {model} the request offers {[t['function']['name'] for t in sent.get('tools') or []]}; TOOLS holds \"\n            f\"{[s.name for s in tools.TOOLS]}, each sent with its description and schema, whichever model is called\")",
               "name": "test_the_request_offers_your_three_tools"
             }
           ],
@@ -597,7 +597,7 @@
               "url": "https://github.com/karthik446/tradingresearch/blob/labs/src/tradingresearch/analyze.py"
             }
           ],
-          "what_tested": "analyze_with_tools on replayed replies: the recorded second request is turn2.request.json but for the user and tool turns; 3 or 5 calls get a tool turn each in order, with ids and run_tool's whole answer on that item's context, and a tool span each, in the sample too; every reply's text goes back; an unoffered tool's call gets run_tool's error; every call offers TOOLS; 3 calls, parsed.",
+          "what_tested": "analyze_with_tools on replayed replies: the recorded second request is turn2.request.json but for the user and tool turns; 3 or 5 calls get a tool turn each in order, with ids and run_tool's whole answer, and a tool span each, in the sample too; the assistant turn carries every call; every reply's text goes back; an unoffered tool's call gets run_tool's error and a span; every call offers TOOLS.",
           "writes": [
             "In analyze_with_tools' loop: append the reply as an assistant turn with its text and its tool calls.",
             "For each call, in order: run it through _tool_span, write its span to the sink and keep it, append a tool turn with the call's id and the content.",
@@ -637,7 +637,7 @@
               "name": "test_a_model_that_never_stops_gets_max_turns_calls_and_a_failed_sample"
             },
             {
-              "code": "def test_a_spending_cap_refusal_reaches_the_caller_and_the_trace_keeps_what_ran():\n    sent: list[dict] = []\n    trace = ListTrace()\n    with pytest.raises(BudgetExceeded):\n        got = fakea.run(fakea.Capped(fakea.replaying(sent, (\"three_calls\",)), allowed=1), trace=trace)\n        pytest.fail(f\"the cap refused the second call and analyze_with_tools returned a sample ({ended(got)}): a \"\n                    f\"refusal is not a failed call of this item, it stops the whole run, so it reaches the caller\")\n    kinds = [type(s).__name__ for s in trace.spans]\n    assert kinds == [\"ModelSpan\", \"ToolSpan\", \"ToolSpan\", \"ToolSpan\"], (\n        f\"after the refusal the trace holds {kinds}: the first call and its three tool calls ran and cost money before \"\n        f\"the run stopped; a span goes to the trace when it ends, so they are there\")",
+              "code": "def test_a_spending_cap_refusal_reaches_the_caller_and_the_trace_keeps_what_ran():\n    sent: list[dict] = []\n    trace = ListTrace()\n    with pytest.raises(BudgetExceeded):\n        got = fakea.run(Guarded(fakea.Capped(fakea.replaying(sent, (\"three_calls\",)), allowed=1)), trace=trace)\n        pytest.fail(f\"the cap refused the second call and analyze_with_tools returned a sample ({ended(got)}): a \"\n                    f\"refusal is not a failed call of this item, it stops the whole run, so it reaches the caller\")\n    kinds = [type(s).__name__ for s in trace.spans]\n    assert kinds == [\"ModelSpan\", \"ToolSpan\", \"ToolSpan\", \"ToolSpan\"], (\n        f\"after the refusal the trace holds {kinds}: the first call and its three tool calls ran and cost money before \"\n        f\"the run stopped; a span goes to the trace when it ends, so they are there\")",
               "name": "test_a_spending_cap_refusal_reaches_the_caller_and_the_trace_keeps_what_ran"
             }
           ],
@@ -648,7 +648,7 @@
               "url": "https://github.com/karthik446/tradingresearch/blob/labs/src/tradingresearch/analyze.py"
             }
           ],
-          "what_tested": "analyze_with_tools on replayed replies: a model that always asks gets max_turns model calls (3, default 5, 1, 6, 12), tool calls not counted, each offering TOOLS, then a failed sample, max_tool_turns; a final reply on the last call succeeds; HTTP 400 ends it, its span traced, the trial span keeping the error; 503 retries stay in one call; BudgetExceeded propagates, first call traced; trace order.",
+          "what_tested": "analyze_with_tools on replayed replies: a model that always asks gets max_turns model calls (3, default 5, 1, 6, 12), each offering TOOLS, then a failed sample, max_tool_turns; a final reply on the last call succeeds; HTTP 400 ends it, its span traced; 503 retries stay in one call; BudgetExceeded propagates, first call traced; trace order; a loop still calling at 25 calls is stopped and fails.",
           "writes": [
             "In analyze_with_tools: loop at most max_turns times; if no reply ends the loop, the sample fails with CallError code max_tool_turns.",
             "After each model call: write its span to the sink and keep it; if the call failed, keep its error and stop.",
@@ -780,7 +780,7 @@
               "url": "https://github.com/karthik446/tradingresearch/blob/labs/src/tradingresearch/experiment.py"
             }
           ],
-          "what_tested": "run_arms over FAKEA and FAKEB: a tools arm runs the loop and stores both items, every sample in the run file, every accepted claim; fixed and tools arms together; each stored route is the host that answered that item's tools prompt; a pinned arm's pin on every call; a model or human grader beside a tools arm refused, no request sent; a model grader on fixed arms runs; a model that never stops.",
+          "what_tested": "run_arms over FAKEA and FAKEB: a tools arm runs the loop and stores both items, scored by every grader of the config, every sample in the run file; fixed and tools arms together; each stored route is the host that answered that item's tools prompt; a pinned arm's pin on every call; a model or human grader beside a tools arm refused, no request sent; a model grader on fixed arms runs.",
           "writes": [
             "In run_arms: before any arm runs, refuse a config whose graders include one that is not code when any arm is in tools mode (SystemExit).",
             "Run a tools arm through run_tools on the arm's own provider, its pin included, with the same graders; a fixed arm stays on core run.",
@@ -831,7 +831,7 @@
               "url": "https://github.com/karthik446/tradingresearch/blob/labs/src/tradingresearch/evals.py"
             }
           ],
-          "what_tested": "tool_calls_ok on loop samples over FAKEA (the get_sources call, three tools, no calls) and hand-built spans: error objects parsed or as JSON text, whatever the error value; raised calls; non-error results; repeats by spacing and key order; list order not a repeat; non-JSON arguments; 6 vs 7 calls; the first fault in call order, a repeat or an error past the cap; one instance across samples.",
+          "what_tested": "tool_calls_ok on loop samples over FAKEA (the get_sources call, three tools, no calls; repeats and the cap counted across rounds of one loop) and hand-built spans: error objects parsed or as JSON text; raised calls; non-error results; repeats by spacing and key order; list order not a repeat; non-JSON arguments; 6 vs 7 calls; the first fault in call order; one instance across samples.",
           "writes": [
             "Set max_calls from the shipped tools: every tool once plus one follow-up each.",
             "In grade: no tool calls is 1.0; walk the calls in order and return 0.0 at the first that raised or whose result is an error object (tool_error) or repeats an earlier call (repeated_call).",
@@ -971,7 +971,7 @@
               "url": "https://github.com/karthik446/tradingresearch/blob/labs/src/tradingresearch/openrouter.py"
             }
           ],
-          "what_tested": "The recorded loop over FAKEA and FAKEB with providers edited per call: Azure then Google is mixed, FAKEB keeps its own; one provider; mixes sorted, each once, over 2 to 4 turns, 4 providers over 6; a retried turn; null, missing or Unknown on either turn; nothing served; a new exchange replaces the old, a failed one leaves unknown; two pinned arms and the original apart; the route run_arms stores.",
+          "what_tested": "The recorded loop over FAKEA and FAKEB with providers edited per call: Azure then Google is mixed, FAKEB keeps its own; one provider; mixes sorted, each once; a retried turn; null, missing or Unknown; nothing served; a new exchange replaces the old, a failed one leaves unknown; pinned arms and the original apart; the route run_arms stores, for an unpinned arm and for an arm pinned to azure.",
           "writes": [
             "Key the route log by the exchange's first user turn, so a follow-up request lands under its item prompt.",
             "When a request carries no assistant or tool turn, start that key's exchange afresh before the call goes out.",
@@ -1108,7 +1108,7 @@
           },
           {
             "explain": "The stub's schemas are open, so the first check fails on what the recorded model sent to its tool: a call with the wrong argument that the schema lets through. The message names the tool and what it would have taken.",
-            "output": "FAIL w4l1.1 (try 1): Close every tool's schema and describe every argument\n  get_indicators's schema is open: it does not set additionalProperties to false, so any argument\n  passes. The recorded model sent {\"groups\": [\"price_and_indicators\", \"levels_and_congestion\",\n  \"regime\", \"fundamentals\"]} to its tool; get_indicators would take the same, its handler would\n  ignore it and answer as if asked for nothing\n  hint 1 unlocks after 2 failed runs; hint 2 unlocks after 5 failed runs; the solution unlocks after\n  10 failed runs or when the check is green\n",
+            "output": "FAIL w4l1.1 (try 1): Close every tool's schema and describe every argument\n  get_indicators's schema is open: an argument it does not list still passes. The recorded model\n  sent {\"groups\": [\"price_and_indicators\", \"levels_and_congestion\", \"regime\", \"fundamentals\"]} to\n  its tool; get_indicators would take the same, its handler would ignore it and answer as if asked\n  for nothing\n  hint 1 unlocks after 2 failed runs; hint 2 unlocks after 5 failed runs; the solution unlocks after\n  10 failed runs or when the check is green\n",
             "shown": ".venv/bin/tr lab verify",
             "title": "Verify the stub: FAIL"
           },
