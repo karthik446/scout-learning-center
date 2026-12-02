@@ -428,7 +428,7 @@ The secondary graders move little: `claims_valid` 0.962 -> 0.973 (CI [-0.011, +0
 | `cached` analyze, cache write / read tokens | 1,216 / 71,744 | 1,216 / 71,744 |
 | `routed` analyze calls that fell back | 0 of 60 | 0 of 60 |
 
-The registered rule passes on the repeat too: the lower bound, -0.133, is above -0.15. The difference changed sign between the two runs, for the cross-model pair and for the same-model pair alike, and the same-model pair, which failed the rule in the first run, passes it in the repeat (lower bound -0.067). So a sign, or a pass or fail, in one 60-item run is not a finding. The pass is as soft as before (the interval reaches -0.133, and ψ is above 0.22), so the reading stands: the registered rule passes, the evidence is too noisy to call it a proof, and the live loop stays on Sonnet 5.5. The repeat is not the second run ADR-011 asks for: it reuses the 60-item design instead of one sized for the ψ measured, and it does not settle the quality question (§10). Its cost is not in the cash table below.
+The registered rule passes on the repeat too: the lower bound, -0.133, is above -0.15. The difference changed sign between the two runs, for the cross-model pair and for the same-model pair alike, and the same-model pair, which failed the rule in the first run, passes it in the repeat (lower bound -0.067). So a sign, or a pass or fail, in one 60-item run is not a finding. The pass is as soft as before (the interval reaches -0.133, and ψ is above 0.22), so the reading stands: the registered rule passes, the evidence is too noisy to call it a proof, and the live loop stays on Sonnet 5.5. The repeat is not the second run ADR-011 asked for (that is ADR-011's Amendment 1, described in this chapter's §10): it reuses the 60-item design instead of one sized for the ψ measured, and it does not settle the quality question. Its cost is not in the cash table below.
 
 **Cost.** From `docs/measured-costs.md` ("Week 8: routing and caching") and the run files (§4's table):
 
@@ -448,7 +448,7 @@ The 510-token estimate was wrong in the safe direction: the cached analyze block
 
 **Fallback.** 0 of 60 routed analyze calls fell back: every span's `resolved_model` is `claude-haiku-5-5` (ADR-011; the author's recount of the routed analysis run's spans gave the same). The fallback path did not run, so the run tells you nothing about it.
 
-**The Result and the recommendation.** ADR-011's recommendation: route the analyze step to Haiku 5.5 only after a second run settles the quality question, because the interval cannot rule out a loss of 0.10 and ψ is above the registered 0.22. The saving is measured (41% per ticker-day); the quality evidence is not conclusive. `tr daily` stays on Sonnet 5.5 on both steps; nothing was adopted. The Status line still reads `proposed`: the result is in, and the decision it supports is "run again", not "adopt".
+**The Result and the recommendation.** ADR-011's recommendation: route the analyze step to Haiku 5.5 only after a second run settles the quality question, because the interval cannot rule out a loss of 0.10 and ψ is above the registered 0.22. The saving is measured (41% per ticker-day); the quality evidence is not conclusive. `tr daily` stays on Sonnet 5.5 on both steps; nothing was adopted. The Status line still reads `proposed`: the result is in, and the decision it supports is "run again", not "adopt". The second run was registered and made afterwards, as ADR-011 Amendment 1 (described in this chapter's §10).
 
 Fill the routing table from these lines and from `tr usage --by step --run`, with the six run ids in a line beside the table, never in a cell. The judge table stays `awaiting run`.
 
@@ -483,8 +483,8 @@ The paid run is on Anthropic because the author had prepaid Anthropic credit to 
 
 The live worktree did not move: `git worktree list` shows `tradingresearch-live` at `830d0ef` (detached), the pin from week 6. ADR-011 adopts nothing in `tr daily`, so nothing here waits on a live session.
 
-Carried forward, as ADR-011 states them:
-- **A second run for the routing question**, sized for the ψ this run measured (0.333 cross-model, 0.267 same-model), with the noise-floor arm kept. ADR-011 recommends it; it is not registered yet.
+Carried forward, as ADR-011 states them (the first item has since been done):
+- **A second run for the routing question.** ADR-011 recommended it, and it was registered and run after this chapter's tag, as ADR-011 Amendment 1 (2026-11-18, `experiments/routing-replication.toml`). It is 120 fresh ticker-days of the same 10 tickers, `sonnet` and `routed` arms only (no `cached` arm, so no noise-floor pair), sized for the ψ of 0.333 this run measured, and run on 2026-11-18 for $7.42. It read `all_claims_valid` 0.750 to 0.817, diff +0.067, 95% interval [-0.017, +0.150]; 30 of the 120 items disagreed (0.250, under the 0.344 the 120 items were sized for); the fallback was never used. Every rule the amendment registered holds, and the result reads "non-inferior on fresh items; Haiku 5.5 on the analyze step recommended". That is a recommendation for a separate, approved change to `tr daily`: nothing was adopted. Its limits include: fresh sessions of the same 10 tickers, not fresh names; one provider and one prompt; the full list is in the ADR.
 - **The batch judge is unmeasured.** It waits on a funded OpenRouter key and at least 10 graded trades. The judge table reads `awaiting run`.
 - **The fallback is untested against a real failure.** It never fired.
 - **Limits of this design**, from ADR-011's Consequences: one model family, so nothing follows about other cheap models; 60 items from 6 sessions of one market week, so a week-wide effect is not separated from the model effect; the Haiku price has not been checked against a billed call.
@@ -494,7 +494,7 @@ Carried forward, as ADR-011 states them:
 - You can list what ADR-011 leaves open, and which item a week-9 experiment would need first.
 
 **Traps (real)**
-- *A recommendation that quietly becomes a config change.* "Route analyze to Haiku after a second run" is not "route analyze to Haiku". `tr daily` is unchanged, and the live pin proves it.
+- *A recommendation that quietly becomes a config change.* "Route analyze to Haiku after a second run" is not "route analyze to Haiku". The second run passed its rule, and `tr daily` is still unchanged: the live pin proves it.
 
 **Cash:** $0. **Reference:** ADR-011, "Consequences"; `docs/runbook.md`, "Providers"; [week-9.md](week-9.md).
 
