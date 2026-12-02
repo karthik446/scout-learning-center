@@ -12,7 +12,7 @@
 
 Week 7 ended with a cost table: an injected item cost about $0.043 against about $0.038 clean, and every item made two Sonnet 5.5 calls. Week 8 asks the plain serving question: can the cheaper of those two calls go to a cheaper model without losing quality, and what does a prompt cache save? You answer it the way week 7 taught: write the rule first, commit it, then pay for one run and read the result under the rule you wrote. Each new concept gets one or two lines and a link where it is first used.
 
-This chapter was checked on 2026-11-17 (America/Phoenix) at `week-8-end` (`cc2ead9`). Both week-8 tags are annotated tags in the author's checkout; this check made no network call, so it did not ask origin whether they are pushed. The live worktree is still pinned at `830d0ef` (§10). The paid experiment is done, and its result is in §9.
+This chapter was checked on 2026-11-17 (America/Phoenix) at `week-8-end` (`cc2ead9`). Both week-8 tags are annotated tags in the author's checkout; this check made no network call, so it did not ask origin whether they are pushed. The live worktree is still pinned at `830d0ef` (§10). The paid experiment is done, and its result is in §9. The repeat of that paid run in §9 was made on 2026-12-01 at the same tag.
 
 ## Where everything is
 
@@ -401,8 +401,8 @@ compare sonnet -> routed: 60 items, 10 clusters
 
 The lower bound is -0.100. The margin line is -0.15. -0.100 is above -0.15, so **the registered rule passes**, applied by hand. Write that sentence first, in those words, before anything else in the Result.
 
-**Why the pass is not a proof.** Three readings, all from the same run, say the evidence is weak:
-- **ψ is above plan.** Counted from the paired item scores, 20 of the 60 items disagreed: 9 valid only on `sonnet`, 11 only on `routed`. ψ = 20/60 = 0.333, against the 0.22 the 60 items were sized for (ADR-011, Result). The pre-registration said what that means: a pass with a wide interval is not a proof.
+**Why the pass is not a proof.** Three readings from the run say the evidence is weak (the repeat, below, agrees):
+- **ψ is above plan.** Counted from the paired item scores, 20 of the 60 items disagreed: 9 valid only on `sonnet`, 11 only on `routed`. ψ = 20/60 = 0.333, against the 0.22 the 60 items were sized for (ADR-011, Result); the same run repeated later gave 0.233 (below), still above 0.22. The pre-registration said what that means: a pass with a wide interval is not a proof.
 - **The interval is wide.** [-0.100, +0.167] cannot rule out a loss of 0.10 in the share of all-valid analyses. The printed `mde=0.205` is the smallest true difference this run would detect 80% of the time (two-sided α 0.05).
 - **The noise floor is as large as the effect.** The `cached` pair differs only by a cache, so the model sees the same thing:
 
@@ -411,9 +411,24 @@ compare sonnet -> cached: 60 items, 10 clusters
     all_claims_valid   0.767 -> 0.700  diff -0.067  CI [-0.167, +0.050] (95%)  mcnemar p=0.454  mde=0.183  n=60
 ```
 
-  Its ψ is 0.267 (10 and 6), and its lower bound, -0.167, is **below** -0.15. Read under the same rule, a same-model pair would "fail" non-inferiority against itself. So a pass or fail for `routed` at this n says little about Haiku. The design note's ψ of 0.10 to 0.25 came from resamples of 10 and 20 items; on these 60 items the same-model ψ is 0.267, so the plan was too low.
+  Its ψ is 0.267 (10 and 6), and its lower bound, -0.167, is **below** -0.15. Read under the same rule, a same-model pair would "fail" non-inferiority against itself. So a pass or fail for `routed` at this n says little about Haiku. The design note's ψ of 0.10 to 0.25 came from resamples of 10 and 20 items. On this run's 60 items both ψ values, 0.333 across models and 0.267 for the same model, sit above that range. On the repeat of the same run (below) they were 0.233 and 0.250, inside the range, and still above the 0.22 that 60 items cover. So the 0.22 the 60 items were sized for was too low in both runs, and the design note's range was too low in the first run only. The cross-model ψ moved by 0.10 between two runs of one config (the same-model ψ by 0.017), which is a reason to size the next run for the largest ψ measured, 0.333, not for the range.
 
 The secondary graders move little: `claims_valid` 0.962 -> 0.973 (CI [-0.011, +0.032]), `inferences_grounded` 0.983 -> 0.983 (CI [-0.050, +0.050]), `parsed` 1.000 in all three arms. Drift does not separate the model either: the thesis changed on 0.617 of items under `routed` (CI [0.483, 0.750]) and on 0.650 under `cached` (CI [0.483, 0.800]). A thesis changes between two runs of the same model about as often as it changes under a different analyze model. Week 7 found the same noise in its clean rerun.
+
+**The same run, again.** On 2026-12-01 the author ran `experiments/routing.toml` once more: the same code (`week-8-end`), arms, prompts and 60 items, with only the sampling different. It cost $5.5822 by arm $2.2989, $1.3636 and $1.9197 (the first run $5.6118), derived from the tokens as before. The cost, the input tokens and the cache reproduced; the quality numbers moved:
+
+| | First run | Same run again |
+|---|---|---|
+| `all_claims_valid`, `sonnet` / `routed` / `cached` | 0.767 / 0.800 / 0.700 | 0.750 / 0.717 / 0.800 |
+| `sonnet` -> `routed` | +0.033, CI [-0.100, +0.167] | -0.033, CI [-0.133, +0.083] |
+| `sonnet` -> `cached` | -0.067, CI [-0.167, +0.050] | +0.050, CI [-0.067, +0.183] |
+| ψ, `routed` against `sonnet` | 0.333 (9 and 11) | 0.233 (8 and 6) |
+| ψ, `cached` against `sonnet` | 0.267 (10 and 6) | 0.250 (6 and 9) |
+| cost saving of `routed` | 41.4% | 40.7% |
+| `cached` analyze, cache write / read tokens | 1,216 / 71,744 | 1,216 / 71,744 |
+| `routed` analyze calls that fell back | 0 of 60 | 0 of 60 |
+
+The registered rule passes on the repeat too: the lower bound, -0.133, is above -0.15. The difference changed sign between the two runs, for the cross-model pair and for the same-model pair alike, and the same-model pair, which failed the rule in the first run, passes it in the repeat (lower bound -0.067). So a sign, or a pass or fail, in one 60-item run is not a finding. The pass is as soft as before (the interval reaches -0.133, and ψ is above 0.22), so the reading stands: the registered rule passes, the evidence is too noisy to call it a proof, and the live loop stays on Sonnet 5.5. The repeat is not the second run ADR-011 asks for: it reuses the 60-item design instead of one sized for the ψ measured, and it does not settle the quality question (§10). Its cost is not in the cash table below.
 
 **Cost.** From `docs/measured-costs.md` ("Week 8: routing and caching") and the run files (§4's table):
 
@@ -444,7 +459,7 @@ Fill the routing table from these lines and from `tr usage --by step --run`, wit
 - Your recommendation does not adopt anything the evidence does not support.
 
 **Traps (real)**
-- *A pass read as a proof.* The rule passed. The same-model pair would have failed the same rule. Both facts go in the Result.
+- *A pass read as a proof.* The rule passed. In the first run the same-model pair failed the same rule; in the repeat it passed. Both facts go in the Result.
 - *A cost saving read as a quality result.* 41% cheaper is measured. "Just as good" is not.
 - *An unrun path read as tested.* 0 fallbacks means the fallback is still untested against a real failure.
 - *A cost read as a bill.* All costs here are derived from the price table. The Console's billed amount was not read (`docs/measured-costs.md`).
@@ -507,4 +522,4 @@ Per ticker-day: `sonnet` $0.0385, `routed` $0.0225, `cached` $0.0325. Costs are 
 - Nothing in `tr daily` changed.
 - `git tag week-8-end` on your commit.
 
-Every result in this chapter comes from a run that happened: ADR-011's Result, `data-dev/scratch/w8refb-run.txt` and `docs/measured-costs.md` "Week 8: routing and caching" at `week-8-end`, and the author's own free checks named where they appear (the `git archive` test run in §1, the per-run recompute in §4 and §9, the commit and run timestamps in §8).
+Every result in this chapter comes from a run that happened: ADR-011's Result, `data-dev/scratch/w8refb-run.txt` and `docs/measured-costs.md` "Week 8: routing and caching" at `week-8-end`, the repeat's output `data-dev/scratch/w8live/run.txt`, and the author's own free checks named where they appear (the `git archive` test run in §1, the per-run recompute in §4 and §9, the commit and run timestamps in §8).
